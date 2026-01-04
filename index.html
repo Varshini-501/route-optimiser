@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Delivery Route Optimizer</title>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>🚚 Smart Delivery Route Optimizer</h1>
+        <p class="subtitle">Real-time Traffic & Dynamic Re-routing System</p>
+    </div>
+
+    <div class="container">
+        <!-- Left Panel: Setup -->
+        <div class="left-panel">
+            <!-- Step 1: Restaurant -->
+            <div class="panel-section">
+                <div class="step-header">
+                    <span class="step-number">1</span>
+                    <h3>🏪 Restaurant Location</h3>
+                </div>
+                <input type="text" id="restaurant" placeholder="e.g., Mehdipatnam, Hyderabad" />
+                <button id="setRestaurant" class="btn-primary">Set Restaurant</button>
+                <div id="restaurantStatus"></div>
+            </div>
+
+            <!-- Step 2: Customer -->
+            <div class="panel-section">
+                <div class="step-header">
+                    <span class="step-number">2</span>
+                    <h3>📦 Customer Details</h3>
+                </div>
+                <input type="text" id="customerName" placeholder="Customer Name" />
+                <input type="text" id="customerAddress" placeholder="e.g., Uppal, Hyderabad" />
+                
+                <div class="priority-selector">
+                    <label>Order Priority:</label>
+                    <div class="priority-buttons">
+                        <button class="priority-btn high" data-priority="HIGH">🔴 HIGH</button>
+                        <button class="priority-btn medium" data-priority="MEDIUM">🟡 MEDIUM</button>
+                        <button class="priority-btn low" data-priority="LOW">🟢 LOW</button>
+                    </div>
+                </div>
+                
+                <button id="createOrder" class="btn-primary" disabled>Create Order</button>
+                <div id="orderStatus"></div>
+            </div>
+
+            <!-- Step 3: Routes & Rider -->
+            <div class="panel-section">
+                <div class="step-header">
+                    <span class="step-number">3</span>
+                    <h3>🗺️ Calculate Routes</h3>
+                </div>
+                <button id="calculateRoutes" class="btn-primary" disabled>Calculate All Routes</button>
+                <button id="assignRider" class="btn-primary" disabled style="display:none;margin-top:10px;">Assign Rider to Best Route</button>
+                
+                <div id="riderInfo" class="rider-card" style="margin-top:15px;">
+                    <div class="rider-avatar">🚴</div>
+                    <div>
+                        <div class="rider-name">Rider-1 (Vijay)</div>
+                        <div class="rider-location">📍 Location: Kukatpally</div>
+                        <div class="rider-status-badge available">Available</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Order Info -->
+            <div class="panel-section" id="activeOrderSection" style="display:none;">
+                <h3>📋 Active Delivery</h3>
+                <div id="activeOrderInfo" class="active-order"></div>
+            </div>
+        </div>
+
+        <!-- Center: Map -->
+        <div class="map-container">
+            <div id="map"></div>
+            
+            <!-- Traffic Toggle -->
+            <div class="map-controls">
+                <button id="toggleTraffic" class="control-btn" title="Toggle traffic layer">
+                    <span id="trafficIcon">🚦</span>
+                    <span class="control-label">Traffic</span>
+                </button>
+            </div>
+
+            <!-- Rider Help Panel (shown during delivery) -->
+            <div id="riderHelpPanel" class="rider-help-panel" style="display:none;">
+                <h4>⚠️ Need Help?</h4>
+                <p>Having issues on the route?</p>
+                <div class="help-buttons">
+                    <button class="help-btn" data-reason="heavy_traffic">
+                        🚗 Heavy Traffic
+                    </button>
+                    <button class="help-btn" data-reason="road_closed">
+                        🚧 Road Closed
+                    </button>
+                    <button class="help-btn" data-reason="accident">
+                        ⚠️ Accident Ahead
+                    </button>
+                    <button class="help-btn" data-reason="weather">
+                        🌧️ Bad Weather
+                    </button>
+                    <button class="help-btn" data-reason="poor_route">
+                        🗺️ Poor Route
+                    </button>
+                    <button class="help-btn" data-reason="vehicle_issue">
+                        🛵 Vehicle Issue
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Route Info & Updates -->
+        <div class="right-panel">
+            <!-- Route Options -->
+            <div class="panel-section">
+                <h3>🗺️ Route Analysis</h3>
+                <div id="routeInfo" class="route-info">
+                    <p class="empty-msg">Calculate routes to see all options</p>
+                </div>
+            </div>
+
+            <!-- Live Updates -->
+            <div class="panel-section">
+                <h3>🔔 Live Updates</h3>
+                <div id="notifications" class="notifications">
+                    <div class="notification-item info">
+                        System ready. Start by setting restaurant location.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Re-routing History -->
+            <div class="panel-section">
+                <h3>🔄 Re-routing History</h3>
+                <div id="rerouteHistory" class="reroute-history">
+                    <p class="empty-msg">No re-routes yet</p>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="panel-section">
+                <h3>📊 Delivery Stats</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statETA">--</div>
+                        <div class="stat-label">Current ETA</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statDistance">--</div>
+                        <div class="stat-label">Distance</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statReroutes">0</div>
+                        <div class="stat-label">Re-routes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statStatus">Pending</div>
+                        <div class="stat-label">Status</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Re-routing Modal -->
+    <div id="rerouteModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🔄 Re-calculating Route...</h3>
+            </div>
+            <div class="modal-body">
+                <div class="loading-spinner"></div>
+                <p id="rerouteMessage">Analyzing traffic and finding best alternative route...</p>
+                <div id="rerouteComparison"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
